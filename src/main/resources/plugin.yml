@@ -1,4 +1,5 @@
 name: Multiverse-NetherPortals
+folia-supported: true
 main: org.mvplugins.multiverse.netherportals.MultiverseNetherPortals
 authors: ['Rigby', 'fernferret', 'benwoo1110']
 website: 'https://modrinth.com/plugin/multiverse-netherportals'
@@ -7,3 +8,4 @@ version: ${version}
 api-version: 1.13
 depend: ['Multiverse-Core']
 softdepend: ['Multiverse-Portals']
+

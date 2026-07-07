@@ -1,5 +1,6 @@
 package org.mvplugins.multiverse.netherportals.utils;
 
+import org.mvplugins.multiverse.netherportals.FoliaUtil;
 import org.mvplugins.multiverse.netherportals.MultiverseNetherPortals;
 import org.mvplugins.multiverse.netherportals.runnables.PlayerTouchingPortalTask;
 import org.bukkit.PortalType;
@@ -16,12 +17,16 @@ public class MVEventRecord {
     private final MultiverseNetherPortals plugin;
     private final Map<UUID, BukkitTask> ender;
     private final Map<UUID, BukkitTask> nether;
+    private final Map<UUID, Object> foliaEnder;
+    private final Map<UUID, Object> foliaNether;
 
     @Inject
     MVEventRecord(MultiverseNetherPortals plugin) {
         this.plugin = plugin;
         this.ender = new HashMap<>();
         this.nether = new HashMap<>();
+        this.foliaEnder = new HashMap<>();
+        this.foliaNether = new HashMap<>();
     }
 
     private Map<UUID, BukkitTask> getPortalRecord(PortalType type) {
@@ -30,6 +35,17 @@ public class MVEventRecord {
                 return this.ender;
             case NETHER:
                 return this.nether;
+            default:
+                throw new IllegalArgumentException();
+        }
+    }
+
+    private Map<UUID, Object> getFoliaPortalRecord(PortalType type) {
+        switch (type) {
+            case ENDER:
+                return this.foliaEnder;
+            case NETHER:
+                return this.foliaNether;
             default:
                 throw new IllegalArgumentException();
         }
@@ -64,7 +80,12 @@ public class MVEventRecord {
             return;
         }
 
-        portalRecord.put(uuid, new PlayerTouchingPortalTask(this, portalType, uuid).runTaskTimer(this.plugin, 200L, 200L));
+        if (FoliaUtil.isFolia()) {
+            PlayerTouchingPortalTask task = new PlayerTouchingPortalTask(this, portalType, uuid);
+            getFoliaPortalRecord(portalType).put(uuid, FoliaUtil.runGlobalTimer(this.plugin, task::run, 200L, 200L));
+        } else {
+            portalRecord.put(uuid, new PlayerTouchingPortalTask(this, portalType, uuid).runTaskTimer(this.plugin, 200L, 200L));
+        }
     }
 
     /**
@@ -78,7 +99,12 @@ public class MVEventRecord {
     public void removeFromRecord(PortalType portalType, UUID uuid) {
         Map<UUID, BukkitTask> portalRecord = this.getPortalRecord(portalType);
 
-        if (portalRecord.containsKey(uuid)) {
+        if (FoliaUtil.isFolia()) {
+            Map<UUID, Object> foliaRecord = getFoliaPortalRecord(portalType);
+            if (foliaRecord.containsKey(uuid)) {
+                FoliaUtil.cancelTask(foliaRecord.remove(uuid));
+            }
+        } else if (portalRecord.containsKey(uuid)) {
             portalRecord.remove(uuid).cancel();
         }
     }
